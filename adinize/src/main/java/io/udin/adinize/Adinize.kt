@@ -1,0 +1,145 @@
+package io.udin.adinize
+
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Looper
+import com.android.installreferrer.api.InstallReferrerClient
+import com.android.installreferrer.api.InstallReferrerStateListener
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * Opens your app on the screen a smart link names, both when the app is
+ * already installed and on its first launch after install.
+ *
+ * Every call does network work: run it off the main thread. A call on the
+ * main thread throws [IllegalStateException].
+ *
+ * ```kotlin
+ * val adinize = Adinize(context, linkDomain = "go.example.com")
+ *
+ * // For an App Link the app was opened with:
+ * adinize.link(intent.data)?.let { router.open(it.path) }
+ *
+ * // At first launch:
+ * adinize.firstLaunchLink()?.let { router.open(it.path) }
+ * ```
+ *
+ * Google Play hands the app the click's token through its install referrer,
+ * so the first launch names its click exactly.
+ */
+class Adinize(context: Context, linkDomain: String) {
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("adinize", Context.MODE_PRIVATE)
+    private val client = AdinizeClient(linkDomain)
+    private val firstLaunchLock = Any()
+
+    /**
+     * A random id for this install, kept until the app is deleted. Send it as
+     * `anon_id` and `visitor_id` with the events your backend sends to
+     * Adinize, so they keep the campaign of the link that brought the install.
+     */
+    val installId: String
+        @Synchronized get() =
+            prefs.getString(INSTALL_ID, null) ?: UUID.randomUUID().toString().also {
+                prefs.edit().putString(INSTALL_ID, it).commit()
+            }
+
+    /** The link a tapped URL names, or null when it is not on the link domain. */
+    fun link(uri: Uri?): AdinizeLink? {
+        offMainThread()
+        return uri?.let { client.link(it.toString()) }
+    }
+
+    /**
+     * The link that brought this install. It runs until it gets a final
+     * answer, then answers null without a network call: a failed call
+     * (offline, a busy server, Google Play not ready) throws or returns null
+     * and tries again at the next launch.
+     *
+     * Pass `trackingAllowed = true` only when the person allows ad
+     * tracking; Adinize then tells the ad platforms the install allows it.
+     */
+    fun firstLaunchLink(trackingAllowed: Boolean = false): AdinizeLink? {
+        offMainThread()
+        // Its own lock: `installId` must stay readable on the main thread
+        // while a first launch waits on Google Play or the network.
+        return synchronized(firstLaunchLock) { firstLaunch(trackingAllowed) }
+    }
+
+    private fun firstLaunch(trackingAllowed: Boolean): AdinizeLink? {
+        if (prefs.getBoolean(FIRST_LAUNCH_CHECKED, false)) return null
+
+        val referrer = when (val read = readInstallReferrer()) {
+            is Referrer.Read -> read.value
+            Referrer.Unsupported -> null
+            Referrer.NotReady -> return null
+        }
+
+        val token = referrer?.let(client::clickToken)
+        val link = if (token == null) {
+            null
+        } else {
+            val appData = mapOf<String, Any>(
+                "os" to "android",
+                "os_version" to (Build.VERSION.RELEASE ?: ""),
+                "advertiser_tracking_enabled" to trackingAllowed,
+            )
+            try {
+                client.install(installId, token, appData)
+            } catch (e: AdinizeHttpException) {
+                if (e.status != 400) throw e
+                null
+            }
+        }
+
+        prefs.edit().putBoolean(FIRST_LAUNCH_CHECKED, true).commit()
+        return link
+    }
+
+    private fun offMainThread() =
+        check(Looper.myLooper() != Looper.getMainLooper()) { "Call Adinize off the main thread" }
+
+    private sealed interface Referrer {
+        data class Read(val value: String?) : Referrer
+        data object Unsupported : Referrer
+        data object NotReady : Referrer
+    }
+
+    private fun readInstallReferrer(): Referrer {
+        val referrerClient = InstallReferrerClient.newBuilder(appContext).build()
+        val done = CountDownLatch(1)
+        var result: Referrer = Referrer.NotReady
+
+        val started = runCatching {
+            referrerClient.startConnection(object : InstallReferrerStateListener {
+                override fun onInstallReferrerSetupFinished(responseCode: Int) {
+                    result = when (responseCode) {
+                        InstallReferrerClient.InstallReferrerResponse.OK ->
+                            runCatching { Referrer.Read(referrerClient.installReferrer.installReferrer) }
+                                .getOrDefault(Referrer.NotReady)
+                        InstallReferrerClient.InstallReferrerResponse.FEATURE_NOT_SUPPORTED ->
+                            Referrer.Unsupported
+                        else -> Referrer.NotReady
+                    }
+                    done.countDown()
+                }
+
+                override fun onInstallReferrerServiceDisconnected() {
+                    done.countDown()
+                }
+            })
+        }.isSuccess
+
+        if (started) done.await(10, TimeUnit.SECONDS)
+        runCatching { referrerClient.endConnection() }
+        return result
+    }
+
+    private companion object {
+        const val INSTALL_ID = "install_id"
+        const val FIRST_LAUNCH_CHECKED = "first_launch_checked"
+    }
+}

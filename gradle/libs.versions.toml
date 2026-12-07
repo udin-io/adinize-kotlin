@@ -1,0 +1,17 @@
+# Exact pins, each read from dl.google.com or repo1.maven.org on 2026-12-07.
+[versions]
+adinize = "0.1.0"
+agp = "8.13.2"
+kotlin = "2.4.20"
+installreferrer = "2.2"
+junit = "4.13.2"
+orgJson = "20260814"
+
+[libraries]
+installreferrer = { module = "com.android.installreferrer:installreferrer", version.ref = "installreferrer" }
+junit = { module = "junit:junit", version.ref = "junit" }
+org-json = { module = "org.json:json", version.ref = "orgJson" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

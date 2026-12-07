@@ -1,0 +1,5 @@
+# Pinned so a Gradle build here does not depend on whatever JDK happens to be
+# on PATH. `mise exec -- ./gradlew …` from this directory picks these up.
+[tools]
+java = "temurin-21.0.12+101.0.LTS"
+gradle = "8.14.5"
