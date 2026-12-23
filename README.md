@@ -73,9 +73,55 @@ that brought the install.
   Google Play's referrer, the Android version and whether tracking is
   allowed: `POST https://<link domain>/_adinize/v1/installs`.
 
-Each request carries the user agent `adinize-android/0.1.0`, never the
-phone's own. The server sees the phone's network address, as with any
+Each request carries the user agent `adinize-android/` and the SDK's
+version, never the phone's own. The server sees the phone's network address, as with any
 request, and uses it only to limit how often one address may call.
+
+## Release
+
+This section is for whoever publishes the library as `io.udin:adinize`. A
+version on Maven Central can't be changed or removed.
+
+You need the account that owns the `io.udin` name, and a GPG key whose public
+half is on a key server.
+
+Once per machine, create a user token at <https://central.sonatype.com/usertoken>.
+Put its two values in `~/.gradle/gradle.properties`, your own file outside
+this repository:
+
+```properties
+mavenCentralUsername=<token username>
+mavenCentralPassword=<token password>
+```
+
+For each version:
+
+1. Set `adinize` in `gradle/libs.versions.toml` to the new version, and merge
+   that into `main`. 0.1.0 is already set.
+2. Check out an up-to-date `main` and run `bin/check-publish`. It sends
+   nothing: it runs the tests, signs a local copy with a throwaway key and
+   checks every file.
+3. Publish, in zsh, with your key's id from
+   `gpg --list-secret-keys --keyid-format long`:
+
+```sh
+export GPG_TTY=$(tty)
+read -rs "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword?Key passphrase: " && echo
+export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword
+
+ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --armor --export-secret-keys <key id>)" \
+  ./gradlew publishAndReleaseToMavenCentral --no-daemon
+
+unset ORG_GRADLE_PROJECT_signingInMemoryKeyPassword
+```
+
+The command refuses to run with uncommitted changes. It uploads the files, and
+Maven Central checks them and releases the version. To look at the upload before it goes out, run
+`publishToMavenCentral` instead. Then press Publish at
+<https://central.sonatype.com/publishing/deployments>.
+
+After the release, tag the commit with the version, and add the
+`implementation("io.udin:adinize:<version>")` line to "Install".
 
 ## Licence
 
