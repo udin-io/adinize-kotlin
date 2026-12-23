@@ -13,11 +13,21 @@ android {
     defaultConfig {
         minSdk = 21
         consumerProguardFiles("consumer-rules.pro")
+        // The one place the version is written, for the user agent too.
+        buildConfigField("String", "VERSION", "\"${libs.versions.adinize.get()}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.all { it.systemProperty("adinize.version", libs.versions.adinize.get()) }
     }
 }
 

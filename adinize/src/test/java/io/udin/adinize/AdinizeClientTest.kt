@@ -21,6 +21,8 @@ class AdinizeClientTest {
     private val seen = mutableListOf<Seen>()
     @Volatile private var answer: Pair<Int, String> = 404 to ""
     private val token = "abcdefghijklmnopqrstuvwxyz234567"
+    // The version Gradle publishes, so a release cannot send an older one.
+    private val agent = "adinize-android/${System.getProperty("adinize.version")}"
     private val payload = """{"link":"shoes","path":"/product/42","campaign":{"utm_source":"meta"}}"""
 
     private fun client() = AdinizeClient("Go.Example.com", "http://127.0.0.1:${server.localPort}")
@@ -65,7 +67,7 @@ class AdinizeClientTest {
         val link = client().link("https://go.example.com/shoes")
 
         assertEquals(AdinizeLink("shoes", "/product/42", mapOf("utm_source" to "meta")), link)
-        assertEquals(listOf(Seen("GET", "/_adinize/v1/links/shoes", "", "adinize-android/0.1.0")), seen)
+        assertEquals(listOf(Seen("GET", "/_adinize/v1/links/shoes", "", agent)), seen)
     }
 
     @Test
@@ -108,7 +110,7 @@ class AdinizeClientTest {
         assertEquals("android", body.getString("platform"))
         assertEquals(token, body.getString("click"))
         assertEquals(true, body.getJSONObject("app_data").getBoolean("advertiser_tracking_enabled"))
-        assertEquals("adinize-android/0.1.0", request.userAgent)
+        assertEquals(agent, request.userAgent)
     }
 
     @Test
