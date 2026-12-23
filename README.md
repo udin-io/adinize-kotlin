@@ -9,14 +9,24 @@ You make the links in Adinize, on your own link domain such as
 
 ## Install
 
-The library needs Android 5.0 (API 21) or later. Its one dependency is
-Google's Play Install Referrer library 2.2.
+Add the library from Maven Central to your app module's `build.gradle.kts`:
 
-Until the first release is on Maven Central, build it from this repository:
-
-```sh
-./gradlew :adinize:assembleRelease
+```kotlin
+dependencies {
+    implementation("io.udin:adinize:0.1.0")
+}
 ```
+
+Your app's `AndroidManifest.xml` must ask for the internet permission. The
+library does not add it:
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+```
+
+The library needs Android 5.0 (API 21) or later, and Kotlin 2.3 or later in a
+Kotlin app. It depends on Google's Play Install Referrer library 2.2 and the
+Kotlin standard library.
 
 ## Set up the link domain
 
@@ -97,7 +107,7 @@ mavenCentralPassword=<token password>
 For each version:
 
 1. Set `adinize` in `gradle/libs.versions.toml` to the new version, and merge
-   that into `main`. 0.1.0 is already set.
+   that into `main`.
 2. Check out an up-to-date `main` and run `bin/check-publish`. It sends
    nothing: it runs the tests, signs a local copy with a throwaway key and
    checks every file.
@@ -120,8 +130,8 @@ Maven Central checks them and releases the version. To look at the upload before
 `publishToMavenCentral` instead. Then press Publish at
 <https://central.sonatype.com/publishing/deployments>.
 
-After the release, tag the commit with the version, and add the
-`implementation("io.udin:adinize:<version>")` line to "Install".
+After the release, tag the commit with the version, and put the new version in
+the `implementation` line under "Install".
 
 ## Licence
 

@@ -7,6 +7,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 fail() { echo "FAILED: $1" >&2; exit 1; }
+# Read the whole listing before searching it. `unzip -l | grep -q` fails at
+# random under pipefail: grep stops at the match and unzip dies of SIGPIPE.
+jar_lists() {
+  local listing
+  listing=$(unzip -l "$1") || return
+  grep -qF "$2" <<<"$listing"
+}
 
 version=$(sed -n 's/^adinize = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
 tmp=$(mktemp -d)
@@ -54,6 +61,6 @@ done
 for tag in name description url licenses developers scm; do
   grep -q "<$tag>" "$files/adinize-$version.pom" || fail "the POM has no <$tag>"
 done
-unzip -l "$files/adinize-$version-javadoc.jar" | grep -q 'index.html' || fail "the javadoc jar has no pages"
-unzip -l "$files/adinize-$version-sources.jar" | grep -q 'Adinize.kt' || fail "the sources jar has no sources"
+jar_lists "$files/adinize-$version-javadoc.jar" index.html || fail "the javadoc jar has no pages"
+jar_lists "$files/adinize-$version-sources.jar" Adinize.kt || fail "the sources jar has no sources"
 echo "OK: $version is ready to publish"
