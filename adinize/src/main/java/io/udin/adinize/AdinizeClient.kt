@@ -109,6 +109,6 @@ internal class AdinizeClient(
     private companion object {
         val SLUG = Regex("^[a-z0-9][a-z0-9-]{0,63}$")
         val TOKEN = Regex("^[a-z0-9]{16,64}$")
-        const val USER_AGENT = "adinize-android/0.1.0"
+        const val USER_AGENT = "adinize-android/${BuildConfig.VERSION}"
     }
 }

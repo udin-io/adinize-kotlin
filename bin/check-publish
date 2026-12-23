@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Rehearses a release on this machine and sends nothing anywhere. It checks
+# that the publish command stops without keys or with uncommitted changes, runs
+# the tests, then publishes to a temporary Maven folder with a throwaway signing
+# key and verifies every signature.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+fail() { echo "FAILED: $1" >&2; exit 1; }
+
+version=$(sed -n 's/^adinize = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
+tmp=$(mktemp -d)
+uncommitted="check-publish-uncommitted.tmp"
+trap 'gpgconf --homedir "$tmp/gnupg" --kill all >/dev/null 2>&1 || true; rm -rf "$tmp" "$uncommitted"' EXIT
+
+# Each value is set to nothing here, so your own Gradle settings are not used.
+if ./gradlew :adinize:publishToMavenCentral \
+  -PmavenCentralUsername= -PmavenCentralPassword= \
+  -PsigningInMemoryKey= -Psigning.keyId= >"$tmp/nokey.log" 2>&1; then
+  fail "publishing with no keys succeeded"
+fi
+grep -F "Nothing was published. Missing: signingInMemoryKey, mavenCentralUsername, mavenCentralPassword." "$tmp/nokey.log" ||
+  { cat "$tmp/nokey.log" >&2; fail "publishing with no keys did not say what is missing"; }
+
+# The key here is not a key, so nothing can be signed or uploaded either way.
+touch "$uncommitted"
+if ./gradlew :adinize:publishToMavenCentral \
+  -PmavenCentralUsername=nobody -PmavenCentralPassword=nothing \
+  -PsigningInMemoryKey=not-a-key >"$tmp/dirty.log" 2>&1; then
+  fail "publishing uncommitted changes succeeded"
+fi
+grep -F "Nothing was published. Commit or remove your changes first" "$tmp/dirty.log" ||
+  { cat "$tmp/dirty.log" >&2; fail "publishing uncommitted changes was not refused"; }
+grep -qF "$uncommitted" "$tmp/dirty.log" || fail "the refusal does not name the uncommitted file"
+rm "$uncommitted"
+
+./gradlew :adinize:test --quiet
+
+mkdir -m 700 "$tmp/gnupg"
+throwaway() { gpg --homedir "$tmp/gnupg" --batch --quiet --pinentry-mode loopback --passphrase throwaway "$@"; }
+throwaway --quick-gen-key "Throwaway <throwaway@example.invalid>" rsa3072 sign 1d
+./gradlew :adinize:publishToMavenLocal --quiet -Dmaven.repo.local="$tmp/repo" \
+  -PsigningInMemoryKey="$(throwaway --armor --export-secret-keys)" \
+  -PsigningInMemoryKeyPassword=throwaway \
+  -PsigningInMemoryKeyId="$(throwaway --list-keys --with-colons | awk -F: '/^pub/{print substr($5, 9); exit}')"
+
+files="$tmp/repo/io/udin/adinize/$version"
+for suffix in .aar .pom .module -sources.jar -javadoc.jar; do
+  file="$files/adinize-$version$suffix"
+  [ -f "$file" ] || fail "missing $(basename "$file")"
+  throwaway --verify "$file.asc" "$file" 2>/dev/null || fail "no good signature for $(basename "$file")"
+  echo "signed: $(basename "$file")"
+done
+for tag in name description url licenses developers scm; do
+  grep -q "<$tag>" "$files/adinize-$version.pom" || fail "the POM has no <$tag>"
+done
+unzip -l "$files/adinize-$version-javadoc.jar" | grep -q 'index.html' || fail "the javadoc jar has no pages"
+unzip -l "$files/adinize-$version-sources.jar" | grep -q 'Adinize.kt' || fail "the sources jar has no sources"
+echo "OK: $version is ready to publish"

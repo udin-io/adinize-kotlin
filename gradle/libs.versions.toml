@@ -6,6 +6,8 @@ kotlin = "2.4.20"
 installreferrer = "2.2"
 junit = "4.13.2"
 orgJson = "20260814"
+# 0.36.0 and later need Gradle 9. Android plugin 8.13.2 failed to start on 9.6.1.
+mavenPublish = "0.35.0"
 
 [libraries]
 installreferrer = { module = "com.android.installreferrer:installreferrer", version.ref = "installreferrer" }
@@ -15,3 +17,4 @@ org-json = { module = "org.json:json", version.ref = "orgJson" }
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
