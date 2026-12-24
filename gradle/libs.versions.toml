@@ -1,6 +1,6 @@
 # Exact pins, each read from dl.google.com or repo1.maven.org on 2026-12-07.
 [versions]
-adinize = "0.1.0"
+adinize = "0.1.1"
 agp = "8.13.2"
 # An app's Kotlin compiler reads libraries up to one version newer than itself,
 # so the library is written as Kotlin 1.8 and an app on 1.7 can still use it.
