@@ -64,6 +64,8 @@ for tag in name description url licenses developers scm; do
 done
 jar_lists "$files/adinize-$version-javadoc.jar" index.html || fail "the javadoc jar has no pages"
 jar_lists "$files/adinize-$version-sources.jar" Adinize.kt || fail "the sources jar has no sources"
+unzip -p "$files/adinize-$version.aar" AndroidManifest.xml | grep -F 'android.permission.INTERNET' >/dev/null ||
+  fail "the library does not add the internet permission"
 unzip -q "$files/adinize-$version.aar" classes.jar -d "$tmp"
 java_class=$(unzip -p "$tmp/classes.jar" io/udin/adinize/Adinize.class | od -An -j7 -N1 -tu1 | tr -d ' ')
 [ "$java_class" = 55 ] || fail "the classes are version $java_class, not 55 (Java 11), so old Android plugins can't read them"
@@ -80,6 +82,8 @@ for kotlin in 1.7.0 2.5.0; do
     -PadinizeRepo="$tmp/repo" -PadinizeVersion="$version" \
     -PagpVersion="$agp" -PkotlinVersion="$kotlin" >"$tmp/app-$kotlin.log" 2>&1 ||
     { cat "$tmp/app-$kotlin.log" >&2; fail "an app on Kotlin $kotlin does not build with the library"; }
+  grep -rqF android.permission.INTERNET --include=AndroidManifest.xml compat-app/app/build/intermediates/merged_manifests ||
+    fail "the app on Kotlin $kotlin did not get the internet permission"
   echo "an app on Kotlin $kotlin builds"
 done
 echo "OK: $version is ready to publish"

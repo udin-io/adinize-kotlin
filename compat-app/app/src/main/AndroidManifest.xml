@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- No internet permission here: it must come from the library. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Compat">
         <activity android:name=".KotlinActivity" android:exported="true">

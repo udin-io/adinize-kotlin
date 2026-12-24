@@ -21,9 +21,9 @@ The library needs Android 5.0 (API 21) or later. It depends on Google's
 Play Install Referrer library 2.2 and the Kotlin standard library.
 
 From version 0.1.1, it works with Kotlin 1.7 or later and Android Gradle
-plugin 7.0 or later. Version 0.1.0 needs Kotlin 2.3 or later, Android Gradle
-plugin 7.4 or later and JDK 17 or later. Your app must ask for
-`android.permission.INTERNET` itself.
+plugin 7.0 or later, and it adds the internet permission to your app. Version
+0.1.0 needs Kotlin 2.3 or later, Android Gradle plugin 7.4 or later and JDK 17
+or later, and your app must ask for `android.permission.INTERNET` itself.
 
 ## Set up the link domain
 
