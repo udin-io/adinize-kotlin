@@ -17,16 +17,13 @@ dependencies {
 }
 ```
 
-Your app's `AndroidManifest.xml` must ask for the internet permission. The
-library does not add it:
+The library needs Android 5.0 (API 21) or later. It depends on Google's
+Play Install Referrer library 2.2 and the Kotlin standard library.
 
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-```
-
-The library needs Android 5.0 (API 21) or later, and Kotlin 2.3 or later in a
-Kotlin app. It depends on Google's Play Install Referrer library 2.2 and the
-Kotlin standard library.
+From version 0.1.1, it works with Kotlin 1.7 or later and Android Gradle
+plugin 7.0 or later, and it adds the internet permission to your app. Version
+0.1.0 needs Kotlin 2.3 or later, Android Gradle plugin 7.4 or later and JDK 17
+or later, and your app must ask for `android.permission.INTERNET` itself.
 
 ## Set up the link domain
 
@@ -109,8 +106,9 @@ For each version:
 1. Set `adinize` in `gradle/libs.versions.toml` to the new version, and merge
    that into `main`.
 2. Check out an up-to-date `main` and run `bin/check-publish`. It sends
-   nothing: it runs the tests, signs a local copy with a throwaway key and
-   checks every file.
+   nothing: it runs the tests, signs a local copy with a throwaway key, checks
+   every file, and builds the small app in `compat-app` against that copy with
+   the oldest and the newest Kotlin we support.
 3. Publish, in zsh, with your key's id from
    `gpg --list-secret-keys --keyid-format long`:
 

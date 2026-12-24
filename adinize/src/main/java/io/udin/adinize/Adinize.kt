@@ -104,8 +104,8 @@ class Adinize(context: Context, linkDomain: String) {
 
     private sealed interface Referrer {
         data class Read(val value: String?) : Referrer
-        data object Unsupported : Referrer
-        data object NotReady : Referrer
+        object Unsupported : Referrer
+        object NotReady : Referrer
     }
 
     private fun readInstallReferrer(): Referrer {
