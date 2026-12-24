@@ -1,0 +1,44 @@
+// Groovy, because Kotlin 1.7 and 2.5 name the JVM target setting differently
+// and a Kotlin script compiles against only one of them.
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace = "com.example.compat"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.example.compat"
+        minSdk = 21
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    if (kotlinVersion.startsWith("1.7.")) {
+        kotlinOptions.jvmTarget = "11"
+    } else {
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+    }
+}
+
+dependencies {
+    implementation "io.udin:adinize:$adinizeVersion"
+}

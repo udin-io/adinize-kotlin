@@ -1,4 +1,6 @@
 import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.android.library)
@@ -22,8 +24,9 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        // Android plugins before 7.4 can't read our Java 17 classes.
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     testOptions {
@@ -32,8 +35,12 @@ android {
 }
 
 kotlin {
+    coreLibrariesVersion = libs.versions.kotlinStdlib.get()
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        val target = KotlinVersion.fromVersion(libs.versions.kotlinTarget.get())
+        languageVersion.set(target)
+        apiVersion.set(target)
+        jvmTarget.set(JvmTarget.JVM_11)
         allWarningsAsErrors.set(true)
     }
 }

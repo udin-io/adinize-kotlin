@@ -2,7 +2,15 @@
 [versions]
 adinize = "0.1.0"
 agp = "8.13.2"
-kotlin = "2.4.20"
+# An app's Kotlin compiler reads libraries up to one version newer than itself,
+# so the library is written as Kotlin 1.8 and an app on 1.7 can still use it.
+# 2.1 is the last compiler that writes 1.8 without a deprecation warning.
+kotlin = "2.1.21"
+kotlinTarget = "1.8"
+# The standard library the app gets from us. The app's compiler reads it too, so
+# not newer than 1.8. Not older either: the compiler marks classes with an
+# annotation 1.8 added, and a minified app without it stops at "Missing class".
+kotlinStdlib = "1.8.0"
 installreferrer = "2.2"
 junit = "4.13.2"
 orgJson = "20260814"
