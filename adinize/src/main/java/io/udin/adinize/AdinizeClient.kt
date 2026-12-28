@@ -41,7 +41,7 @@ internal class AdinizeClient(
     /** The link a tapped URL names, or null when it is not one of ours or not found. */
     fun link(url: String): AdinizeLink? {
         val slug = slug(url) ?: return null
-        return send("GET", "/_adinize/v1/links/$slug", null)
+        return send("GET", "/_adinize/v1/links/$slug", null)?.let(::parse)
     }
 
     /**
@@ -49,13 +49,26 @@ internal class AdinizeClient(
      * Google Play's install referrer. Null when Adinize knows no such click.
      */
     fun install(installId: String, token: String, appData: Map<String, Any>): AdinizeLink? {
-        val body = JSONObject()
+        val body = body(installId, appData).put("click", token)
+        return send("POST", "/_adinize/v1/installs", body.toString())?.let(::parse)
+    }
+
+    /**
+     * Reports what the person did: `sign_up`, or `purchase` with Google Play's
+     * purchase token as [proof]. A server from before this call answers 404,
+     * and there is then nobody to tell.
+     */
+    fun event(installId: String, name: String, proof: String?, appData: Map<String, Any>) {
+        // JSONObject leaves a null value out.
+        val body = body(installId, appData).put("event", name).put("proof", proof)
+        send("POST", "/_adinize/v1/events", body.toString())
+    }
+
+    private fun body(installId: String, appData: Map<String, Any>): JSONObject =
+        JSONObject()
             .put("install_id", installId)
             .put("platform", "android")
-            .put("click", token)
             .put("app_data", JSONObject(appData))
-        return send("POST", "/_adinize/v1/installs", body.toString())
-    }
 
     /** The `adz_click` token inside an install referrer string, or null. */
     fun clickToken(referrer: String): String? =
@@ -69,7 +82,8 @@ internal class AdinizeClient(
             }
         }
 
-    private fun send(method: String, path: String, body: String?): AdinizeLink? {
+    /** The answer's text, or null for 404. */
+    private fun send(method: String, path: String, body: String?): String? {
         val connection = URL(baseUrl + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
@@ -84,7 +98,7 @@ internal class AdinizeClient(
                 connection.outputStream.use { it.write(body.toByteArray()) }
             }
             return when (val status = connection.responseCode) {
-                200 -> parse(connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8))
+                200, 202 -> connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
                 404 -> null
                 else -> throw AdinizeHttpException(status)
             }

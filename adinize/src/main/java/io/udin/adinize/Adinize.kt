@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Looper
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -47,6 +48,39 @@ class Adinize(context: Context, linkDomain: String) {
                 prefs.edit().putString(INSTALL_ID, it).commit()
             }
 
+    /**
+     * Tells Adinize that the person signed up, so the sign-up counts for the
+     * ad that brought the install. Call it once, when the account exists.
+     *
+     * Pass `trackingAllowed = true` only when the person allows ad tracking.
+     *
+     * A failed call (offline, a busy server) throws; call it again later. The
+     * same sign-up sent twice counts once.
+     */
+    @Throws(IOException::class)
+    fun signedUp(trackingAllowed: Boolean = false) {
+        offMainThread()
+        client.event(installId, "sign_up", null, appData(trackingAllowed))
+    }
+
+    /**
+     * Tells Adinize about a purchase, a subscription or the start of a free
+     * trial. [purchaseToken] is `Purchase.getPurchaseToken()` of Google Play's
+     * billing library. Adinize asks Google Play what was paid, so the app
+     * sends no price.
+     *
+     * Start each purchase with [installId] as its obfuscated account id, and
+     * Google Play itself then tells Adinize which install paid.
+     *
+     * [trackingAllowed] and a failed call work as in [signedUp]. The same
+     * token sent twice counts once, and a test purchase never counts.
+     */
+    @Throws(IOException::class)
+    fun purchased(purchaseToken: String, trackingAllowed: Boolean = false) {
+        offMainThread()
+        client.event(installId, "purchase", purchaseToken, appData(trackingAllowed))
+    }
+
     /** The link a tapped URL names, or null when it is not on the link domain. */
     fun link(uri: Uri?): AdinizeLink? {
         offMainThread()
@@ -82,13 +116,8 @@ class Adinize(context: Context, linkDomain: String) {
         val link = if (token == null) {
             null
         } else {
-            val appData = mapOf<String, Any>(
-                "os" to "android",
-                "os_version" to (Build.VERSION.RELEASE ?: ""),
-                "advertiser_tracking_enabled" to trackingAllowed,
-            )
             try {
-                client.install(installId, token, appData)
+                client.install(installId, token, appData(trackingAllowed))
             } catch (e: AdinizeHttpException) {
                 if (e.status != 400) throw e
                 null
@@ -98,6 +127,12 @@ class Adinize(context: Context, linkDomain: String) {
         prefs.edit().putBoolean(FIRST_LAUNCH_CHECKED, true).commit()
         return link
     }
+
+    private fun appData(trackingAllowed: Boolean) = mapOf<String, Any>(
+        "os" to "android",
+        "os_version" to (Build.VERSION.RELEASE ?: ""),
+        "advertiser_tracking_enabled" to trackingAllowed,
+    )
 
     private fun offMainThread() =
         check(Looper.myLooper() != Looper.getMainLooper()) { "Call Adinize off the main thread" }

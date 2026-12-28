@@ -66,6 +66,34 @@ Pass `firstLaunchLink(trackingAllowed = true)` only when the person allows
 ad tracking. Adinize then tells the ad platforms the install allows it;
 without it, the install goes to them with tracking marked off.
 
+## Count sign-ups and purchases for the ad
+
+From version 0.2.0. Tell Adinize when a person signs up and when they buy, and
+its reports show which ad brought each paying user.
+
+```kotlin
+// Once, when the account exists:
+adinize.signedUp(trackingAllowed = allowed)
+
+// Start each purchase with the install id:
+val params = BillingFlowParams.newBuilder()
+    .setProductDetailsParamsList(products)
+    .setObfuscatedAccountId(adinize.installId)
+    .build()
+
+// Then, for a purchase whose state is PURCHASED:
+adinize.purchased(purchase.purchaseToken, trackingAllowed = allowed)
+```
+
+- Pass `installId` with every purchase. Google Play then names the install in
+  each renewal and refund too, so Adinize counts them for the same ad.
+- The app sends no price. Adinize asks Google Play what was paid, with the
+  Google Play account you connect in Adinize. A test purchase never counts.
+- A failed call throws. Call it again later: the same sign-up or purchase
+  counts once.
+- If your app already sets its own obfuscated account id, keep it.
+  `purchased` then still ties the purchase to the install.
+
 ## Keep the campaign on later events
 
 `adinize.installId` is a random id kept until the app is deleted. Send it to
@@ -79,6 +107,9 @@ that brought the install.
 - At first launch: the install id, `android`, the click's token read from
   Google Play's referrer, the Android version and whether tracking is
   allowed: `POST https://<link domain>/_adinize/v1/installs`.
+- When your app calls `signedUp` or `purchased`: the install id, `android`, the
+  Android version, whether tracking is allowed and, for a purchase, Google
+  Play's purchase token: `POST https://<link domain>/_adinize/v1/events`.
 
 Each request carries the user agent `adinize-android/` and the SDK's
 version, never the phone's own. The server sees the phone's network address, as with any

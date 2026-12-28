@@ -114,6 +114,46 @@ class AdinizeClientTest {
     }
 
     @Test
+    fun aSignUpNamesTheInstallAndCarriesNoProof() {
+        answer = 202 to "{}"
+        client().event("install-1", "sign_up", null, mapOf("advertiser_tracking_enabled" to false))
+
+        val request = seen.single()
+        assertEquals("POST", request.method)
+        assertEquals("/_adinize/v1/events", request.path)
+        val body = JSONObject(request.body)
+        assertEquals("install-1", body.getString("install_id"))
+        assertEquals("android", body.getString("platform"))
+        assertEquals("sign_up", body.getString("event"))
+        assertTrue(!body.has("proof"))
+        assertEquals(false, body.getJSONObject("app_data").getBoolean("advertiser_tracking_enabled"))
+    }
+
+    @Test
+    fun aPurchaseSendsGooglePlaysToken() {
+        answer = 202 to "{}"
+        client().event("install-1", "purchase", "play-token", emptyMap())
+
+        val body = JSONObject(seen.single().body)
+        assertEquals("purchase", body.getString("event"))
+        assertEquals("play-token", body.getString("proof"))
+    }
+
+    @Test
+    fun aServerWithoutTheEventCallIsNoErrorAndABusyOneThrows() {
+        answer = 404 to ""
+        client().event("install-1", "sign_up", null, emptyMap())
+
+        answer = 503 to ""
+        try {
+            client().event("install-1", "sign_up", null, emptyMap())
+            fail("expected an error")
+        } catch (e: AdinizeHttpException) {
+            assertEquals(503, e.status)
+        }
+    }
+
+    @Test
     fun theTokenIsReadOnlyFromAnAdinizeReferrer() {
         val client = client()
         assertEquals(token, client.clickToken("adz_click=$token&utm_source=meta&utm_campaign=${"x".repeat(500)}"))
