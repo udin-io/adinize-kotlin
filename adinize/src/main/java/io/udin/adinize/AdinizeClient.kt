@@ -21,6 +21,12 @@ data class AdinizeLink(
 class AdinizeHttpException(val status: Int) : IOException("Adinize answered HTTP $status")
 
 /**
+ * `firstLaunchLink` has not had its answer yet, so nobody knows the ad this
+ * install came from. Call it first, then send the event again.
+ */
+class AdinizeFirstLaunchException : IOException("Call firstLaunchLink before signedUp or purchased")
+
+/**
  * The calls to the link domain, in plain Kotlin so they test on the JVM.
  * [Adinize] wraps it with the Android parts: storage and the install referrer.
  */

@@ -19,7 +19,7 @@ class KotlinActivity : Activity() {
                 adinize.link(intent.data)?.let(::open)
                 adinize.firstLaunchLink()?.let(::open)
                 adinize.firstLaunchLink(trackingAllowed = true)?.let(::open)
-                adinize.signedUp()
+                adinize.signedUp(trackingAllowed = false)
                 adinize.purchased("purchase-token", trackingAllowed = true)
             } catch (e: AdinizeHttpException) {
                 Log.w("compat", "status ${e.status}", e)

@@ -89,8 +89,12 @@ adinize.purchased(purchase.purchaseToken, trackingAllowed = allowed)
   each renewal and refund too, so Adinize counts them for the same ad.
 - The app sends no price. Adinize asks Google Play what was paid, with the
   Google Play account you connect in Adinize. A test purchase never counts.
-- A failed call throws. Call it again later: the same sign-up or purchase
-  counts once.
+- Call `firstLaunchLink()` first. It ties the install to its ad, so until it has
+  its answer both calls throw `AdinizeFirstLaunchException`.
+- After an exception, call again later: the same sign-up or purchase counts
+  once.
+- One call with `trackingAllowed = false` holds for everything this install does
+  later: Adinize then tells the ad platforms the person did not allow it.
 - If your app already sets its own obfuscated account id, keep it.
   `purchased` then still ties the purchase to the install.
 

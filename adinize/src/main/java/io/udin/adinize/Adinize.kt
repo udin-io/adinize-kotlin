@@ -53,14 +53,17 @@ class Adinize(context: Context, linkDomain: String) {
      * ad that brought the install. Call it once, when the account exists.
      *
      * Pass `trackingAllowed = true` only when the person allows ad tracking.
+     * After one call with `false`, Adinize tells the ad platforms so for
+     * everything this install does later.
      *
-     * A failed call (offline, a busy server) throws; call it again later. The
-     * same sign-up sent twice counts once.
+     * [firstLaunchLink] ties the install to its ad, so it comes first: until it
+     * has its answer this throws [AdinizeFirstLaunchException]. That, or a
+     * failed call (offline, a busy server), needs a call again later. The same
+     * sign-up sent twice counts once.
      */
     @Throws(IOException::class)
-    fun signedUp(trackingAllowed: Boolean = false) {
-        offMainThread()
-        client.event(installId, "sign_up", null, appData(trackingAllowed))
+    fun signedUp(trackingAllowed: Boolean) {
+        report("sign_up", null, trackingAllowed)
     }
 
     /**
@@ -72,13 +75,12 @@ class Adinize(context: Context, linkDomain: String) {
      * Start each purchase with [installId] as its obfuscated account id, and
      * Google Play itself then tells Adinize which install paid.
      *
-     * [trackingAllowed] and a failed call work as in [signedUp]. The same
+     * [trackingAllowed] and an exception work as in [signedUp]. The same
      * token sent twice counts once, and a test purchase never counts.
      */
     @Throws(IOException::class)
-    fun purchased(purchaseToken: String, trackingAllowed: Boolean = false) {
-        offMainThread()
-        client.event(installId, "purchase", purchaseToken, appData(trackingAllowed))
+    fun purchased(purchaseToken: String, trackingAllowed: Boolean) {
+        report("purchase", purchaseToken, trackingAllowed)
     }
 
     /** The link a tapped URL names, or null when it is not on the link domain. */
@@ -126,6 +128,12 @@ class Adinize(context: Context, linkDomain: String) {
 
         prefs.edit().putBoolean(FIRST_LAUNCH_CHECKED, true).commit()
         return link
+    }
+
+    private fun report(event: String, proof: String?, trackingAllowed: Boolean) {
+        offMainThread()
+        if (!prefs.getBoolean(FIRST_LAUNCH_CHECKED, false)) throw AdinizeFirstLaunchException()
+        client.event(installId, event, proof, appData(trackingAllowed))
     }
 
     private fun appData(trackingAllowed: Boolean) = mapOf<String, Any>(
