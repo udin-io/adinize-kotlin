@@ -62,9 +62,17 @@ internal class AdinizeClient(
     /**
      * Reports what the person did: `sign_up`, or `purchase` with Google Play's
      * purchase token as [proof]. A server from before this call answers 404,
-     * and there is then nobody to tell.
+     * and there is then nobody to tell. Before the first launch has its answer
+     * ([firstLaunchChecked]) it sends nothing and throws.
      */
-    fun event(installId: String, name: String, proof: String?, appData: Map<String, Any>) {
+    fun event(
+        installId: String,
+        name: String,
+        proof: String?,
+        appData: Map<String, Any>,
+        firstLaunchChecked: Boolean,
+    ) {
+        if (!firstLaunchChecked) throw AdinizeFirstLaunchException()
         // JSONObject leaves a null value out.
         val body = body(installId, appData).put("event", name).put("proof", proof)
         send("POST", "/_adinize/v1/events", body.toString())

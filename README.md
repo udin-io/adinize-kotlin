@@ -53,7 +53,7 @@ val adinize = Adinize(context, linkDomain = "go.example.com")
 adinize.link(intent.data)?.let { router.open(it.path) }   // such as "/product/42"
 
 // Once, at first launch:
-adinize.firstLaunchLink()?.let { router.open(it.path) }
+adinize.firstLaunchLink(trackingAllowed = allowed)?.let { router.open(it.path) }
 ```
 
 `firstLaunchLink()` reads Google Play's install referrer, which carries the
@@ -62,9 +62,9 @@ answer: a failed call (offline, a busy server, Google Play not ready) tries
 again at the next launch, and after an answer it returns null with no network
 call. A call on the main thread throws.
 
-Pass `firstLaunchLink(trackingAllowed = true)` only when the person allows
-ad tracking. Adinize then tells the ad platforms the install allows it;
-without it, the install goes to them with tracking marked off.
+`allowed` is true only when the person allows ad tracking. Adinize then tells
+the ad platforms the install allows it. Without it, they are told tracking is
+off for everything this install does, also when a later call says `true`.
 
 ## Count sign-ups and purchases for the ad
 

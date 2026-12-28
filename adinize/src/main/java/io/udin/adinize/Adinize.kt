@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
  * adinize.link(intent.data)?.let { router.open(it.path) }
  *
  * // At first launch:
- * adinize.firstLaunchLink()?.let { router.open(it.path) }
+ * adinize.firstLaunchLink(trackingAllowed = allowed)?.let { router.open(it.path) }
  * ```
  *
  * Google Play hands the app the click's token through its install referrer,
@@ -97,6 +97,8 @@ class Adinize(context: Context, linkDomain: String) {
      *
      * Pass `trackingAllowed = true` only when the person allows ad
      * tracking; Adinize then tells the ad platforms the install allows it.
+     * Without it, they are told tracking is off for everything this install
+     * does, also when a later call says `true`.
      */
     fun firstLaunchLink(trackingAllowed: Boolean = false): AdinizeLink? {
         offMainThread()
@@ -132,8 +134,8 @@ class Adinize(context: Context, linkDomain: String) {
 
     private fun report(event: String, proof: String?, trackingAllowed: Boolean) {
         offMainThread()
-        if (!prefs.getBoolean(FIRST_LAUNCH_CHECKED, false)) throw AdinizeFirstLaunchException()
-        client.event(installId, event, proof, appData(trackingAllowed))
+        val checked = prefs.getBoolean(FIRST_LAUNCH_CHECKED, false)
+        client.event(installId, event, proof, appData(trackingAllowed), checked)
     }
 
     private fun appData(trackingAllowed: Boolean) = mapOf<String, Any>(

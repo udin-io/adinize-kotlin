@@ -116,7 +116,7 @@ class AdinizeClientTest {
     @Test
     fun aSignUpNamesTheInstallAndCarriesNoProof() {
         answer = 202 to "{}"
-        client().event("install-1", "sign_up", null, mapOf("advertiser_tracking_enabled" to false))
+        client().event("install-1", "sign_up", null, mapOf("advertiser_tracking_enabled" to false), true)
 
         val request = seen.single()
         assertEquals("POST", request.method)
@@ -132,7 +132,7 @@ class AdinizeClientTest {
     @Test
     fun aPurchaseSendsGooglePlaysToken() {
         answer = 202 to "{}"
-        client().event("install-1", "purchase", "play-token", emptyMap())
+        client().event("install-1", "purchase", "play-token", emptyMap(), true)
 
         val body = JSONObject(seen.single().body)
         assertEquals("purchase", body.getString("event"))
@@ -140,13 +140,24 @@ class AdinizeClientTest {
     }
 
     @Test
+    fun anEventBeforeTheFirstLaunchHasItsAnswerThrowsAndSendsNothing() {
+        answer = 202 to "{}"
+        try {
+            client().event("install-1", "sign_up", null, emptyMap(), false)
+            fail("expected an error")
+        } catch (e: AdinizeFirstLaunchException) {
+            assertTrue(seen.isEmpty())
+        }
+    }
+
+    @Test
     fun aServerWithoutTheEventCallIsNoErrorAndABusyOneThrows() {
         answer = 404 to ""
-        client().event("install-1", "sign_up", null, emptyMap())
+        client().event("install-1", "sign_up", null, emptyMap(), true)
 
         answer = 503 to ""
         try {
-            client().event("install-1", "sign_up", null, emptyMap())
+            client().event("install-1", "sign_up", null, emptyMap(), true)
             fail("expected an error")
         } catch (e: AdinizeHttpException) {
             assertEquals(503, e.status)
