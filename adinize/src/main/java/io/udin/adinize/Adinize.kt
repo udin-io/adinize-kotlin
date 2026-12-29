@@ -56,8 +56,8 @@ class Adinize(context: Context, linkDomain: String) {
      * it, `false` when they said no, and `null` when your app never asked.
      * After one `false`, Adinize sends the ad platforms no sign-up, trial or
      * payment that this library reports for the install, also when a later
-     * call says `true`. It still counts them in its own reports. Events your
-     * own backend sends are still passed on.
+     * call says `true`. It still counts them in its own reports. The
+     * events your own backend sends for the ad platforms are still passed on.
      *
      * [firstLaunchLink] ties the install to its ad, so it comes first: until it
      * has its answer this throws [AdinizeFirstLaunchException]. That, or a
