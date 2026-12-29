@@ -18,6 +18,8 @@ public class JavaActivity extends Activity {
             try {
                 open(adinize.link(getIntent().getData()));
                 open(adinize.firstLaunchLink(false));
+                adinize.signedUp(false);
+                adinize.purchased("purchase-token", false);
             } catch (Exception e) {
                 if (e instanceof AdinizeHttpException) {
                     Log.w("compat", "status " + ((AdinizeHttpException) e).getStatus(), e);
