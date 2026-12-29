@@ -62,9 +62,19 @@ answer: a failed call (offline, a busy server, Google Play not ready) tries
 again at the next launch, and after an answer it returns null with no network
 call. A call on the main thread throws.
 
-`allowed` is true only when the person allows ad tracking. Adinize then tells
-the ad platforms the install allows it. Without it, they are told tracking is
-off for everything this install does, also when a later call says `true`.
+`allowed` is the person's own answer about ad tracking:
+
+- `true` when they allowed it.
+- `false` when they said no. The ad platforms then get the install without the
+  ad that brought it, and none of the sign-ups or payments this library
+  reports. Adinize still counts them in its own reports. A later `true` does
+  not change this. Adinize still passes on the events your own backend sends
+  for the ad platforms, so hold those back yourself after a no.
+- `null`, or no argument, when your app never asked. The install then still
+  counts for its ad on the ad platforms.
+
+Before version 0.2.0, `false` and no argument mean the same: Adinize reads both
+as "never asked". To pass on a person's no, use 0.2.0 or later.
 
 ## Count sign-ups and purchases for the ad
 
@@ -94,7 +104,8 @@ adinize.purchased(purchase.purchaseToken, trackingAllowed = allowed)
 - After an exception, call again later: the same sign-up or purchase counts
   once.
 - One call with `trackingAllowed = false` holds for everything this install does
-  later: Adinize then tells the ad platforms the person did not allow it.
+  later. When a person says no after they signed up, call
+  `signedUp(trackingAllowed = false)` again: it counts no second sign-up.
 - If your app already sets its own obfuscated account id, keep it.
   `purchased` then still ties the purchase to the install.
 
@@ -109,11 +120,12 @@ that brought the install.
 
 - The link's address, to read its screen: `GET https://<link domain>/_adinize/v1/links/<slug>`.
 - At first launch: the install id, `android`, the click's token read from
-  Google Play's referrer, the Android version and whether tracking is
-  allowed: `POST https://<link domain>/_adinize/v1/installs`.
+  Google Play's referrer, the Android version and, when your app passes it, the
+  person's answer about ad tracking:
+  `POST https://<link domain>/_adinize/v1/installs`.
 - When your app calls `signedUp` or `purchased`: the install id, `android`, the
-  Android version, whether tracking is allowed and, for a purchase, Google
-  Play's purchase token: `POST https://<link domain>/_adinize/v1/events`.
+  Android version, the person's answer about ad tracking when your app passes
+  it and, for a purchase, Google Play's purchase token: `POST https://<link domain>/_adinize/v1/events`.
 
 Each request carries the user agent `adinize-android/` and the SDK's
 version, never the phone's own. The server sees the phone's network address, as with any

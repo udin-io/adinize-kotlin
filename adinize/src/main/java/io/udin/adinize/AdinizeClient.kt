@@ -27,6 +27,14 @@ class AdinizeHttpException(val status: Int) : IOException("Adinize answered HTTP
 class AdinizeFirstLaunchException : IOException("Call firstLaunchLink before signedUp or purchased")
 
 /**
+ * What each call says of the phone. The person's answer about tracking stays
+ * out when nobody asked them, because Adinize reads `false` as their no.
+ */
+internal fun appData(osVersion: String, trackingAllowed: Boolean?): Map<String, Any> =
+    mapOf<String, Any>("os" to "android", "os_version" to osVersion) +
+        (trackingAllowed?.let { mapOf<String, Any>("advertiser_tracking_enabled" to it) } ?: emptyMap())
+
+/**
  * The calls to the link domain, in plain Kotlin so they test on the JVM.
  * [Adinize] wraps it with the Android parts: storage and the install referrer.
  */

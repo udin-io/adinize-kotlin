@@ -172,4 +172,11 @@ class AdinizeClientTest {
             assertNull(referrer, client.clickToken(referrer))
         }
     }
+
+    @Test
+    fun theAnswerAboutTrackingIsLeftOutWhenNobodyAsked() {
+        assertEquals(mapOf("os" to "android", "os_version" to "15"), appData("15", null))
+        assertEquals(false, appData("15", false)["advertiser_tracking_enabled"])
+        assertEquals(true, appData("15", true)["advertiser_tracking_enabled"])
+    }
 }
